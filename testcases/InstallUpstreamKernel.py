@@ -118,7 +118,7 @@ class InstallUpstreamKernel(unittest.TestCase):
             con.run_command("cd %s && git clone --depth 1  %s -b %s linux" %
                             (self.home, self.repo, self.branch), timeout=self.host_cmd_timeout)
             con.run_command("cd %s" % linux_path)
-            con.run_command("make ppc64le_defconfig", timeout=120)
+            con.run_command("make ppc64_defconfig", timeout=120)
 
             if self.msg_id:
                 log.debug("Getting the patches")
