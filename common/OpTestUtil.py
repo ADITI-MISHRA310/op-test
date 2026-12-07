@@ -1635,6 +1635,9 @@ class OpTestUtil():
                         "Firmware Versions Unavailable"]
             else:
                 log.debug("OpTestSystem unable to dump firmware versions tested")
+    
+    
+
 
     def set_PS1(self, term_obj, pty, prompt):
         # prompt comes in as the string desired, needs to be pre-built
@@ -1729,12 +1732,12 @@ class OpTestUtil():
         my_user = host.username()
         my_pwd = host.password()
         pty.sendline()
-        rc = pty.expect(['login: ', pexpect.TIMEOUT, pexpect.EOF], timeout=60)
+        rc = pty.expect(['login: ', pexpect.TIMEOUT, pexpect.EOF], timeout=10)
         if rc == 0:
             pty.sendline(my_user)
             time.sleep(0.1)
             rc = pty.expect(
-                [r"[Pp]assword:", pexpect.TIMEOUT, pexpect.EOF], timeout=60)
+                [r"[Pp]assword:", pexpect.TIMEOUT, pexpect.EOF], timeout=10)
             if rc == 0:
                 pty.sendline(my_pwd)
                 time.sleep(0.5)
