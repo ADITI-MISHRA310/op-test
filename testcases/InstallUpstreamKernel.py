@@ -50,6 +50,7 @@ class InstallUpstreamKernel(unittest.TestCase):
         self.disk = self.conf.args.host_scratch_disk
         self.msg_id = self.conf.args.message_id
         self.use_kexec = self.conf.args.use_kexec
+        self.config_options = self.conf.args.kernel_config_options
         self.append_kernel_cmdline = self.conf.args.append_kernel_cmdline
         if self.config_path:
             self.config = "olddefconfig"
@@ -170,11 +171,9 @@ class InstallUpstreamKernel(unittest.TestCase):
                     '--set-str LOCALVERSION "-custom-patch"' % linux_path
                 )
             
-            # Apply Jenkins kernel config overrides
-            config_options = self.conf.args.kernel_config_options
             
             if config_options:
-                for line in config_options.splitlines():
+                for line in self.config_options.splitlines():
                     line = line.strip()
             
                     if not line or line.startswith("#"):
