@@ -307,4 +307,7 @@ class InstallUpstreamKernel(unittest.TestCase):
             
                 raw_pty = self.cv_SYSTEM.console.get_console()
                 raw_pty.sendline("kexec -e")
+        except Exception as e:
+            log.error("Kernel installation failed: %s", e)
+            raise
 
