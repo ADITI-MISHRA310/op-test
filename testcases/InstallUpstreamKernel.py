@@ -271,7 +271,7 @@ class InstallUpstreamKernel(unittest.TestCase):
 
             if self.config_options:
 
-                for line in self.config_options.splitlines():
+                for line in self.config_options.split():
 
                     line = line.strip()
 
