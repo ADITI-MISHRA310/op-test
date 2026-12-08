@@ -393,7 +393,35 @@ class InstallUpstreamKernel(unittest.TestCase):
                 "Expected upstream kernel version: %s",
                 expected_kernel
             )
+            
+            # --------------------------------------------------
+            # Save kernel configuration in /boot
+            # --------------------------------------------------
 
+            config_backup = "/boot/config-%s" % expected_kernel
+
+            log.info(
+                "Saving kernel configuration to %s",
+                config_backup
+            )
+
+            con.run_command(
+                "cp '%s/.config' '%s' && "
+                "chmod 0644 '%s' && "
+                "test -s '%s'" %
+                (
+                    linux_path,
+                    config_backup,
+                    config_backup,
+                    config_backup
+                )
+            )
+
+            log.info(
+                "Kernel configuration saved successfully: %s",
+                config_backup
+            )
+            
             # --------------------------------------------------
             # Normal reboot
             # --------------------------------------------------
