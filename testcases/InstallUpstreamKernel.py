@@ -109,10 +109,6 @@ class InstallUpstreamKernel(unittest.TestCase):
                 self.skipTest("Unsupported OS: %s" % os_info)
 
             log.info(
-                "Original running kernel: %s",
-                original_running_kernel
-            )
-            log.info(
                 "Original default kernel: %s",
                 original_default_kernel
             )
