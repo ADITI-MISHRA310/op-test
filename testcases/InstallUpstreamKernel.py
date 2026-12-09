@@ -110,7 +110,7 @@ class InstallUpstreamKernel(unittest.TestCase):
 
             log.info(
                 "Original default kernel: %s",
-                original_default_kernel
+                original_running_kernel
             )
 
             # --------------------------------------------------
