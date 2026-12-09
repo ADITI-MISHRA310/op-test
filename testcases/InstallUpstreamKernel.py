@@ -101,10 +101,10 @@ class InstallUpstreamKernel(unittest.TestCase):
 
             log.info("Detected target OS: %s", os_info)
 
-            if os_info in ["rhel", "sles", "ubuntu"]:
-                original_default_kernel = con.run_command(
-                    "grubby --default-kernel"
-                )[-1].strip()
+            if os_info == "rhel" and os_info == "fedora":
+                self.bootloader = "grubby"
+            elif os_info == "sles":
+                self.bootloader = "grub2"
             else:
                 self.skipTest("Unsupported OS: %s" % os_info)
 
@@ -427,40 +427,31 @@ class InstallUpstreamKernel(unittest.TestCase):
             # --------------------------------------------------
 
             if not self.use_kexec:
-
-                kernel_image = "/boot/vmlinuz-%s" % expected_kernel
-
-                # Set the newly installed kernel as default
-                con.run_command(
-                    "grubby --set-default '%s'" % kernel_image
-                )
-            
-                # Append Jenkins-provided kernel command-line arguments
-                if self.append_kernel_cmdline:
+                if self.bootloader == "grubby":
                     con.run_command(
-                        "grubby --update-kernel='%s' --args='%s'" %
-                        (kernel_image, self.append_kernel_cmdline)
+                        "grubby --set-default '%s'" % kernel_image
                     )
-            
-                # Verify the updated GRUB entry
-                grub_info = con.run_command(
-                    "grubby --info='%s'" % kernel_image
-                )
-            
-                log.info("Updated GRUB entry: %s", grub_info)
-
-                log.info("Syncing filesystem before LPAR shutdown")
-
-                con.run_command("sync", timeout=120)
-
-                self.console_thread.console_terminate()
-                con.close()
-
-                log.info("Rebooting LPAR")
-
-                self.cv_SYSTEM.goto_state(OpSystemState.OFF)
-                self.cv_SYSTEM.goto_state(OpSystemState.OS)
-
+                
+                    if self.append_kernel_cmdline:
+                        con.run_command(
+                            "grubby --update-kernel='%s' --args='%s'" %
+                            (kernel_image, self.append_kernel_cmdline)
+                        )
+                
+                    grub_info = con.run_command(
+                        "grubby --info='%s'" % kernel_image
+                    )
+                
+                    log.info("Updated GRUB entry: %s", grub_info)
+                elif self.bootloader == "grub2":
+                    if self.append_kernel_cmdline:
+                        for option in self.append_kernel_cmdline.split():
+                            con.run_command(
+                                "update-bootloader --add-option='%s'" % option
+                            )
+                
+                        con.run_command("update-bootloader --config")
+                    
             # --------------------------------------------------
             # Kexec
             # --------------------------------------------------
