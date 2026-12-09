@@ -101,7 +101,7 @@ class InstallUpstreamKernel(unittest.TestCase):
 
             log.info("Detected target OS: %s", os_info)
 
-            if os_info == "rhel" and os_info == "fedora":
+            if os_info == "rhel" or os_info == "fedora":
                 self.bootloader = "grubby"
             elif os_info == "sles":
                 self.bootloader = "grub2"
