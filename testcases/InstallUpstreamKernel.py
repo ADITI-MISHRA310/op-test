@@ -428,17 +428,26 @@ class InstallUpstreamKernel(unittest.TestCase):
 
             if not self.use_kexec:
 
-                grubby_cmd = (
-                    "grubby --set-default /boot/vmlinuz-%s"
-                    % expected_kernel
+                kernel_image = "/boot/vmlinuz-%s" % expected_kernel
+
+                # Set the newly installed kernel as default
+                con.run_command(
+                    "grubby --set-default '%s'" % kernel_image
                 )
-
+            
+                # Append Jenkins-provided kernel command-line arguments
                 if self.append_kernel_cmdline:
-                    grubby_cmd += (
-                        ' --args="%s"' % self.append_kernel_cmdline
+                    con.run_command(
+                        "grubby --update-kernel='%s' --args='%s'" %
+                        (kernel_image, self.append_kernel_cmdline)
                     )
-
-                con.run_command(grubby_cmd)
+            
+                # Verify the updated GRUB entry
+                grub_info = con.run_command(
+                    "grubby --info='%s'" % kernel_image
+                )
+            
+                log.info("Updated GRUB entry: %s", grub_info)
 
                 log.info("Syncing filesystem before LPAR shutdown")
 
