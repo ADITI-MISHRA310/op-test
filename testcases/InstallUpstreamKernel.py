@@ -424,18 +424,21 @@ class InstallUpstreamKernel(unittest.TestCase):
 
             if not self.use_kexec:
                 if self.bootloader == "grubby":
+
+                    kernel_image = "/boot/vmlinuz-%s" % expected_kernel
+
                     con.run_command(
-                        "grubby --set-default '%s'" % expected_kernel
+                        "grubby --set-default '%s'" % kernel_image
                     )
-                
+                    
                     if self.append_kernel_cmdline:
                         con.run_command(
                             "grubby --update-kernel='%s' --args='%s'" %
-                            (expected_kernel, self.append_kernel_cmdline)
+                            (kernel_image, self.append_kernel_cmdline)
                         )
                 
                     grub_info = con.run_command(
-                        "grubby --info='%s'" % expected_kernel
+                        "grubby --info='%s'" % kernel_image
                     )
                 
                     log.info("Updated GRUB entry: %s", grub_info)
