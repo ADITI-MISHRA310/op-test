@@ -451,9 +451,15 @@ class InstallUpstreamKernel(unittest.TestCase):
                 
                         con.run_command("update-bootloader --config")
 
-                con.run_command("sync")
-                log.info("Rebooting into upstream kernel")
-                con.run_command("reboot", timeout=60)
+                log.info("Syncing filesystem before LPAR shutdown")
+                con.run_command("sync", timeout=120)
+            
+                self.console_thread.console_terminate()
+                con.close()
+            
+                log.info("Rebooting LPAR")
+                self.cv_SYSTEM.goto_state(OpSystemState.OFF)
+                self.cv_SYSTEM.goto_state(OpSystemState.OS)
                     
             # --------------------------------------------------
             # Kexec
