@@ -450,6 +450,10 @@ class InstallUpstreamKernel(unittest.TestCase):
                             )
                 
                         con.run_command("update-bootloader --config")
+
+                con.run_command("sync")
+                log.info("Rebooting into upstream kernel")
+                con.run_command("reboot", timeout=60)
                     
             # --------------------------------------------------
             # Kexec
