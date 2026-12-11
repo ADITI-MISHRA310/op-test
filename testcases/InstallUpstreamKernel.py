@@ -460,20 +460,19 @@ class InstallUpstreamKernel(unittest.TestCase):
                 self.cv_SYSTEM.util.build_prompt()
                 self.console_thread.console_terminate()
                 con.close()
-                
+
                 raw_pty = None
-                
+
                 for i in range(5):
                     raw_pty = self.wait_for(
                         self.cv_SYSTEM.console.get_console,
                         timeout=20
                     )
                 
-                    time.sleep(10)
-                
                     if raw_pty is not None:
-                        raw_pty.sendline("uname -r")
                         break
+                
+                    log.warning("Console not available. Retry %d/5", i + 1)
                 
                 if raw_pty is None:
                     self.fail("Unable to obtain LPAR console for reboot")
@@ -540,5 +539,30 @@ class InstallUpstreamKernel(unittest.TestCase):
 
         except Exception as e:
 
-            log.error("Kernel installation failed: %s", e)
-            raise
+    def wait_for(self, func, timeout, first=0.0, step=1.0,
+            text=None, args=None, kwargs=None):
+
+            args = args or []
+            kwargs = kwargs or {}
+        
+            start_time = time.monotonic()
+            end_time = start_time + timeout
+        
+            time.sleep(first)
+        
+            while time.monotonic() < end_time:
+                if text:
+                    log.debug(
+                        "%s (%.9f secs)",
+                        text,
+                        time.monotonic() - start_time
+                    )
+        
+                output = func(*args, **kwargs)
+        
+                if output:
+                    return output
+        
+                time.sleep(step)
+        
+            return None
