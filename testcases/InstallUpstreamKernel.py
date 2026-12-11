@@ -451,15 +451,43 @@ class InstallUpstreamKernel(unittest.TestCase):
                 
                         con.run_command("update-bootloader --config")
 
-                log.info("Syncing filesystem before LPAR shutdown")
+                boot_cmd = "reboot"
+
+                log.info("Syncing filesystem before reboot")
                 con.run_command("sync", timeout=120)
-            
+                
+                self.console_thread.console_terminate()
+                self.cv_SYSTEM.util.build_prompt()
                 self.console_thread.console_terminate()
                 con.close()
-            
-                log.info("Rebooting LPAR")
-                self.cv_SYSTEM.goto_state(OpSystemState.OFF)
-                self.cv_SYSTEM.goto_state(OpSystemState.OS)
+                
+                raw_pty = None
+                
+                for i in range(5):
+                    raw_pty = self.wait_for(
+                        self.cv_SYSTEM.console.get_console,
+                        timeout=20
+                    )
+                
+                    time.sleep(10)
+                
+                    if raw_pty is not None:
+                        raw_pty.sendline("uname -r")
+                        break
+                
+                if raw_pty is None:
+                    self.fail("Unable to obtain LPAR console for reboot")
+                
+                log.info("Initiating OS-level reboot: %s", boot_cmd)
+                
+                raw_pty.sendline(boot_cmd)
+                raw_pty.expect("login:", timeout=600)
+                raw_pty.close()
+                
+                con = self.cv_SYSTEM.cv_HOST.get_ssh_connection()
+                
+                res = con.run_command("uname -r")[-1]
+                log.info("Installed upstream kernel version: %s", res)
                     
             # --------------------------------------------------
             # Kexec
