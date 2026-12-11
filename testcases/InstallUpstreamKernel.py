@@ -538,6 +538,8 @@ class InstallUpstreamKernel(unittest.TestCase):
                 raw_pty.sendline("kexec -e")
 
         except Exception as e:
+            log.error("Kernel installation or reboot failed: %s", e)
+            raise
 
     def wait_for(self, func, timeout, first=0.0, step=1.0,
             text=None, args=None, kwargs=None):
