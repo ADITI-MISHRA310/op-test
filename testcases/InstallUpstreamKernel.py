@@ -297,6 +297,11 @@ class InstallUpstreamKernel(unittest.TestCase):
                             "Invalid kernel config option: %s" % option
                         )
 
+                    if not value:
+                        raise ValueError(
+                            "Empty value provided for %s" % option
+                        )
+
                     if value == "y":
                         command = "scripts/config --enable %s" % option
 
@@ -307,10 +312,9 @@ class InstallUpstreamKernel(unittest.TestCase):
                         command = "scripts/config --disable %s" % option
 
                     else:
-                        raise ValueError(
-                            "Invalid value '%s' for %s. "
-                            "Supported values: y, m, d"
-                            % (value, option)
+                        # Support direct values such as 250, 256, 18, etc.
+                        command = "scripts/config --set-val %s '%s'" % (
+                            option, value
                         )
 
                     log.info(
