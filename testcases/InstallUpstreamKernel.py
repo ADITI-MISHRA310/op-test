@@ -476,39 +476,203 @@ class InstallUpstreamKernel(unittest.TestCase):
             # --------------------------------------------------
 
             if not self.use_kexec:
+
                 if self.bootloader == "grubby":
+
+                    # ------------------------------------------
+                    # RHEL / Fedora
+                    # ------------------------------------------
 
                     kernel_image = "/boot/vmlinuz-%s" % expected_kernel
 
                     con.run_command(
-                        "grubby --set-default '%s'" % kernel_image
+                        "test -s '%s'" % kernel_image
                     )
-                    
+
+                    # Append kernel command-line parameters.
                     if self.append_kernel_cmdline:
                         con.run_command(
                             "grubby --update-kernel='%s' --args='%s'" %
                             (kernel_image, self.append_kernel_cmdline)
                         )
-                
+
+                    # Get the GRUB entry ID for the upstream kernel.
                     grub_info = con.run_command(
                         "grubby --info='%s'" % kernel_image
                     )
-                
-                    log.info("Updated GRUB entry: %s", grub_info)
+
+                    entry_id = None
+
+                    for line in grub_info:
+                        line = line.strip()
+
+                        if line.startswith("id="):
+                            entry_id = (
+                                line.split("=", 1)[1]
+                                .strip()
+                                .strip('"')
+                                .rstrip(";")
+                            )
+                            break
+
+                    if not entry_id:
+                        self.fail(
+                            "Unable to identify GRUB entry for kernel %s" %
+                            expected_kernel
+                        )
+
+                    log.info(
+                        "RHEL/Fedora upstream kernel GRUB entry ID: %s",
+                        entry_id
+                    )
+
                 elif self.bootloader == "grub2":
+
+                    # ------------------------------------------
+                    # SLES
+                    # ------------------------------------------
+
+                    # Append kernel command-line parameters.
                     if self.append_kernel_cmdline:
                         for option in self.append_kernel_cmdline.split():
                             con.run_command(
                                 "update-bootloader --add-option='%s'" % option
                             )
-                
+
                         con.run_command("update-bootloader --config")
+
+                    # Read the generated GRUB configuration.
+                    grub_cfg = con.run_command(
+                        "cat /boot/grub2/grub.cfg"
+                    )
+
+                    submenu_id = None
+                    kernel_entry_id = None
+                    submenu_depth = 0
+                    inside_advanced_submenu = False
+
+                    for line in grub_cfg:
+                        stripped = line.strip()
+
+                        # Find the Advanced options submenu.
+                        if (
+                            not inside_advanced_submenu
+                            and stripped.startswith("submenu ")
+                            and "Advanced options" in stripped
+                        ):
+                            parts = stripped.split(
+                                "$menuentry_id_option", 1
+                            )
+
+                            if len(parts) > 1:
+                                submenu_id = (
+                                    parts[1].strip()
+                                    .split()[0]
+                                    .strip("'\"")
+                                )
+
+                                inside_advanced_submenu = True
+                                submenu_depth = (
+                                    stripped.count("{")
+                                    - stripped.count("}")
+                                )
+
+                            continue
+
+                        if inside_advanced_submenu:
+
+                            # Look for the expected kernel only inside
+                            # the Advanced options submenu.
+                            if (
+                                stripped.startswith("menuentry ")
+                                and expected_kernel in stripped
+                            ):
+                                parts = stripped.split(
+                                    "$menuentry_id_option", 1
+                                )
+
+                                if len(parts) > 1:
+                                    kernel_entry_id = (
+                                        parts[1].strip()
+                                        .split()[0]
+                                        .strip("'\"")
+                                    )
+
+                            submenu_depth += (
+                                stripped.count("{")
+                                - stripped.count("}")
+                            )
+
+                            if submenu_depth <= 0:
+                                break
+
+                    if not submenu_id:
+                        self.fail(
+                            "Unable to find SLES Advanced options submenu"
+                        )
+
+                    if not kernel_entry_id:
+                        self.fail(
+                            "Unable to find SLES kernel entry for %s "
+                            "inside Advanced options" % expected_kernel
+                        )
+
+                    entry_id = "%s>%s" % (
+                        submenu_id,
+                        kernel_entry_id
+                    )
+
+                    log.info(
+                        "SLES upstream kernel GRUB entry: %s",
+                        entry_id
+                    )
+
+                else:
+                    self.fail(
+                        "Unsupported bootloader: %s" % self.bootloader
+                    )
+
+                # ------------------------------------------
+                # Select upstream kernel for the next boot only
+                # ------------------------------------------
+
+                log.info(
+                    "Setting upstream kernel for next boot: %s",
+                    expected_kernel
+                )
+
+                con.run_command(
+                    "grub2-reboot '%s'" % entry_id
+                )
+
+                # Verify one-time boot selection.
+                grub_env = con.run_command(
+                    "grub2-editenv list"
+                )
+
+                log.info(
+                    "GRUB environment after one-time boot selection: %s",
+                    grub_env
+                )
+
+                if not any(
+                    line.strip().startswith("next_entry=")
+                    for line in grub_env
+                ):
+                    self.fail(
+                        "GRUB next_entry was not set. "
+                        "Unable to confirm one-time kernel selection."
+                    )
+
+                # ------------------------------------------
+                # Reboot
+                # ------------------------------------------
 
                 boot_cmd = "reboot"
 
                 log.info("Syncing filesystem before reboot")
                 con.run_command("sync", timeout=120)
-                
+
                 self.console_thread.console_terminate()
                 self.cv_SYSTEM.util.build_prompt()
                 self.console_thread.console_terminate()
@@ -521,25 +685,41 @@ class InstallUpstreamKernel(unittest.TestCase):
                         self.cv_SYSTEM.console.get_console,
                         timeout=20
                     )
-                
+
                     if raw_pty is not None:
                         break
-                
-                    log.warning("Console not available. Retry %d/5", i + 1)
-                
+
+                    log.warning(
+                        "Console not available. Retry %d/5",
+                        i + 1
+                    )
+
                 if raw_pty is None:
-                    self.fail("Unable to obtain LPAR console for reboot")
-                
+                    self.fail(
+                        "Unable to obtain LPAR console for reboot"
+                    )
+
                 log.info("Initiating OS-level reboot: %s", boot_cmd)
-                
+
                 raw_pty.sendline(boot_cmd)
                 raw_pty.expect("login:", timeout=600)
                 raw_pty.close()
-                
+
                 con = self.cv_SYSTEM.cv_HOST.get_ssh_connection()
-                
-                res = con.run_command("uname -r")[-1]
-                log.info("Installed upstream kernel version: %s", res)
+
+                res = con.run_command("uname -r")[-1].strip()
+
+                log.info(
+                    "Installed upstream kernel version: %s",
+                    res
+                )
+
+                if res != expected_kernel:
+                    self.fail(
+                        "Kernel boot verification failed. "
+                        "Expected: %s, Running: %s" %
+                        (expected_kernel, res)
+                    )
                     
             # --------------------------------------------------
             # Kexec
