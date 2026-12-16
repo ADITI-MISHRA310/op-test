@@ -207,8 +207,8 @@ class InstallUpstreamKernel(unittest.TestCase):
                     log.exception("Failed to apply upstream kernel patch.")
             
                     log.error("Patch IDs: %s", self.msg_id)
-                    log.error("Kernel repository: %s", self.git_repo)
-                    log.error("Kernel branch: %s", self.git_branch)
+                    log.error("Kernel repository: %s", self.repo)
+                    log.error("Kernel branch: %s", self.branch)
                     log.error("Kernel source directory: %s", linux_path)
             
                     try:
