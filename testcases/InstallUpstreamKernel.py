@@ -590,9 +590,27 @@ class InstallUpstreamKernel(unittest.TestCase):
                 raw_pty = self.cv_SYSTEM.console.get_console()
                 raw_pty.sendline("kexec -e")
 
-        except Exception as e:
-            log.error("Kernel installation or reboot failed: %s", e)
-            raise
+                except Exception as e:
+                    log.error("Kernel installation or reboot failed: %s", e)
+                    raise
+        
+                finally:
+                    if (
+                        hasattr(self, "console_thread")
+                        and self.console_thread.is_alive()
+                    ):
+                        log.info("Stopping SOL monitoring thread")
+        
+                        self.console_thread.console_terminate()
+                        self.console_thread.join(timeout=65)
+        
+                        if self.console_thread.is_alive():
+                            log.warning(
+                                "SOL monitoring thread did not terminate "
+                                "within 65 seconds"
+                            )
+                        else:
+                            log.info("SOL monitoring thread terminated successfully")
 
     def wait_for(self, func, timeout, first=0.0, step=1.0,
             text=None, args=None, kwargs=None):
