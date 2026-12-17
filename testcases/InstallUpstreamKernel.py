@@ -586,29 +586,35 @@ class InstallUpstreamKernel(unittest.TestCase):
                             continue
 
                         if inside_advanced_submenu:
-
-                            # Look for the expected kernel only inside
-                            # the Advanced options submenu.
+    
+                            # Select only the normal upstream kernel entry.
                             if (
                                 stripped.startswith("menuentry ")
-                                and expected_kernel in stripped
+                                and "with Linux %s'" % expected_kernel in stripped
+                                and ".old" not in stripped
+                                and "recovery mode" not in stripped
                             ):
                                 parts = stripped.split(
                                     "$menuentry_id_option", 1
                                 )
-
+                        
                                 if len(parts) > 1:
                                     kernel_entry_id = (
                                         parts[1].strip()
                                         .split()[0]
                                         .strip("'\"")
                                     )
-
+                        
+                                    log.info(
+                                        "Found normal SLES upstream kernel entry: %s",
+                                        kernel_entry_id
+                                    )
+                        
                             submenu_depth += (
                                 stripped.count("{")
                                 - stripped.count("}")
                             )
-
+                        
                             if submenu_depth <= 0:
                                 break
 
