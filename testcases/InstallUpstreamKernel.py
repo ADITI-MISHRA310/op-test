@@ -539,7 +539,13 @@ class InstallUpstreamKernel(unittest.TestCase):
                                 "update-bootloader --add-option='%s'" % option
                             )
 
-                        con.run_command("update-bootloader --config")
+                    # Regenerate GRUB configuration unconditionally.
+                    log.info("Regenerating SLES GRUB configuration")
+                
+                    con.run_command(
+                        "update-bootloader --config",
+                        timeout=120
+                    )
 
                     # Read the generated GRUB configuration.
                     grub_cfg = con.run_command(
